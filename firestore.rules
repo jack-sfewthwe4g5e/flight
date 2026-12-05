@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /ratings/{userId} {
+      allow read: if true;
+      allow create, update: if isValidRating(userId);
+      allow delete: if false;
+
+      function isValidRating(userId) {
+        return request.auth != null
+          && request.auth.uid == userId
+          && request.auth.token.firebase.sign_in_provider == 'anonymous'
+          && request.resource.data.keys().hasAll(['score', 'review', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['score', 'review', 'createdAt'])
+          && request.resource.data.score is int
+          && request.resource.data.score >= 1
+          && request.resource.data.score <= 5
+          && request.resource.data.review is string
+          && request.resource.data.review.size() <= 280
+          && request.resource.data.createdAt == request.time;
+      }
+    }
+  }
+}
